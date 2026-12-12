@@ -1,11 +1,11 @@
 {
- "fetched": "2026-12-11",
+ "fetched": "2026-12-12",
  "good": {
-  "repos": "2026-12-11"
+  "repos": "2026-12-12"
  },
  "sources": {
   "repos": {
-   "public_repos": 39,
+   "public_repos": 41,
    "stars": 43,
    "downloads": 0,
    "repos": {
@@ -184,6 +184,13 @@
      "description": "",
      "language": "TypeScript"
     },
+    "patch-that-wasnt": {
+     "stars": 0,
+     "downloads": 0,
+     "tag": null,
+     "description": "AdwaCTF — The Patch That Wasn't (Hard Forensics / DFIR challenge, Option B dynamic generator)",
+     "language": "Python"
+    },
     "PlantGood": {
      "stars": 2,
      "downloads": 0,
@@ -211,6 +218,13 @@
      "tag": null,
      "description": "",
      "language": "TypeScript"
+    },
+    "reverted-commit": {
+     "stars": 0,
+     "downloads": 0,
+     "tag": null,
+     "description": "AdwaCTF — The Commit You Reverted (Hard Supply Chain / Git DFIR challenge)",
+     "language": "Python"
     },
     "road-notes-slumberthoughts": {
      "stars": 0,
