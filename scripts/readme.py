@@ -65,7 +65,4 @@ def render(data, P):
         out += [picture("label-videos", "100%", "Latest videos", True), ""]
         vids = [link(f"https://www.youtube.com/watch?v={v['id']}", picture(f"video-{v['id']}", "32%", v["title"], True))
                 for v in data["videos"]["videos"]]
-    gh_user = P["user"]
-    out += [f'<p align="center"><sub>Interactive SVG Profile Cards · metrics updated nightly by GitHub Actions · '
-            f'{link(f"https://github.com/{gh_user}", f"github.com/{gh_user}")}</sub></p>', ""]
     return "\n".join(out)

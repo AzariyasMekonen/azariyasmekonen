@@ -54,5 +54,3 @@
 </p>
 
 <p align="center"><sub>More projects & code: <a href="https://github.com/AzariyasMekonen/AMHARIC-ACOS">AMHARIC-ACOS</a> · <a href="https://github.com/AzariyasMekonen/doc2deck">doc2deck</a> · <a href="https://github.com/AzariyasMekonen/baratieri-war-console">baratieri-war-console</a> · <a href="https://github.com/AzariyasMekonen/captured-maxim-gun">captured-maxim-gun</a></sub></p>
-
-<p align="center"><sub>Interactive SVG Profile Cards · metrics updated nightly by GitHub Actions · <a href="https://github.com/AzariyasMekonen">github.com/AzariyasMekonen</a></sub></p>
