@@ -10,7 +10,7 @@ from datetime import date, timedelta
 from math import ceil
 
 from cards import fmt
-from svgkit import TOK, Svg, mix, text_width
+from svgkit import Svg, mix, text_width
 
 
 def sunday_of(d):
@@ -44,157 +44,138 @@ def title_of(total, words):
     return f"{fmt(total)} contribution{'' if total == 1 else 's'} {words}"
 
 
-def level_of(count, top):
-    if count <= 0 or top <= 0:
+def level_of(count, thresholds):
+    if count <= 0:
         return 0
-    return min(4, max(1, ceil(4 * count / top)))
+    for idx, t in enumerate(thresholds, start=1):
+        if count <= t:
+            return idx
+    return 4
+
+
+def level_thresholds(cells):
+    """Quartile thresholds across active days so one outlier peak does not flatten the heatmap."""
+    vals = sorted(c for _, c in cells if c > 0)
+    if not vals:
+        return (0, 0, 0)
+    n = len(vals)
+    return (vals[(n - 1) // 4], vals[(n - 1) // 2], vals[(3 * (n - 1)) // 4])
 
 
 def level_colors(s):
-    return [mix(s.col("muted"), s.col("card"), 0.14), s.col("li"), mix(s.col("go"), s.col("li"), 0.5), s.col("go"),
-            mix(s.col("go"), s.col("line"), 0.7)]
-
-
-def _lum(hexc):
-    c = [int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5)]
-    c = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
-    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
-
-
-def _contrast(a, b):
-    la, lb = sorted((_lum(a), _lum(b)), reverse=True)
-    return (la + 0.05) / (lb + 0.05)
-
-
-# the two inks a printed count can take, both from tokens.json: the dark ink and the white card colour
-INKS = (TOK["color"]["light"]["line"], TOK["color"]["light"]["card"])
-
-
-def ink_on(fill):
-    return max(INKS, key=lambda c: _contrast(c, fill))
-
-
-def count_text(count, maxw, size):
-    """(text, size) for a day's count that fits `maxw`: shrink a long number a little, then use 1.2k."""
-    txt = f"{count / 1000:.1f}k" if count >= 1000 else str(count)
-    while text_width(txt, "m500", size) > maxw and size > 7:
-        size -= 0.5
-    return txt, size
+    if s.theme == "dark":
+        return [
+            mix(s.col("muted"), s.col("card"), 0.14),
+            mix(s.col("li"), s.col("card"), 0.78),
+            mix(s.col("go"), s.col("li"), 0.38),
+            mix(s.col("go"), s.col("li"), 0.78),
+            s.col("go"),
+        ]
+    return [
+        mix(s.col("muted"), s.col("card"), 0.12),
+        s.col("li"),
+        mix(s.col("go"), s.col("li"), 0.45),
+        s.col("go"),
+        s.col("go-ink"),
+    ]
 
 
 class Dim:
-    """Sizes of one layout. px/py: the pitch of a column and a row; cw/ch: the cell; rows: stacked blocks;
-    num: the font size of the count inside a cell (0 prints none); side: weeks run down the page."""
-    def __init__(self, W, cx, card_w, px, py, cw, ch, rx, label, head, rows=1, num=0, side=False):
+    """Sizes of one heatmap layout. px/py: column and row pitch; cw/ch: cell size; rows: stacked blocks."""
+    def __init__(self, W, cx, card_w, px, py, cw, ch, rx, label, head, rows=1, axis_w=34):
         self.W, self.cx, self.card_w = W, cx, card_w
         self.px, self.py, self.cw, self.ch, self.rx = px, py, cw, ch, rx
-        self.label, self.head, self.rows, self.num, self.side = label, head, rows, num, side
+        self.label, self.head, self.rows, self.axis_w = label, head, rows, axis_w
 
 
-DESKTOP_WIDE = Dim(880, 28, 824, 30.5, 32, 28, 28, 6, 16, 24, num=13)     # 26 columns, a count in every cell
-DESKTOP_YEAR = Dim(880, 32, 816, 29, 29, 26, 26, 5, 15, 22, rows=2, num=12)   # two half-year rows of 27 columns
-PHONE_WIDE = Dim(440, 26, 388, 44, 42, 40, 36, 8, 16, 30, num=19, side=True)
-PHONE_YEAR = Dim(440, 26, 388, 25.2, 25.2, 23, 23, 4, 15, 30, rows=4, num=12)   # four rows of 14 columns
-SIDE_LABELS = 46          # width of the month column of a sideways graph
-GAP = 14                  # between stacked blocks
+DESKTOP_WIDE = Dim(880, 28, 824, 29.2, 29.2, 23, 23, 6, 15, 26, rows=1, axis_w=36)
+DESKTOP_YEAR = Dim(880, 28, 824, 14.3, 15.0, 11, 11, 3, 15, 24, rows=1, axis_w=36)
+PHONE_WIDE = Dim(440, 26, 388, 25.5, 25.5, 20, 20, 5, 15, 26, rows=2, axis_w=32)
+PHONE_YEAR = Dim(440, 26, 388, 12.2, 13.5, 10, 10, 2.5, 15, 24, rows=2, axis_w=30)
+GAP = 16                  # between stacked blocks
 
 
 def ncols_of(cells, start):
     return (cells[-1][0] - sunday_of(start)).days // 7 + 1
 
 
-def block_h(dim, ncols):
-    if dim.side:
-        return dim.label + 8 + ncols * dim.py
-    return dim.label + 8 + 7 * dim.py
+def block_h(dim):
+    return dim.label + 10 + 7 * dim.py - (dim.py - dim.ch)
 
 
 def draw_cells(s, dim, x, y, cells, start):
-    """The cells in `dim.rows` stacked blocks, each with month labels, and the counts. Returns (bottom y, colours)."""
-    top = max(c for _, c in cells) if cells else 0
+    """Draw clean heatmap squares with weekday + month labels and quartile color levels."""
+    thresholds = level_thresholds(cells)
     lv = level_colors(s)
     base = sunday_of(start)
     ncols = ncols_of(cells, start)
     per = ceil(ncols / dim.rows)
     by = y
+    weekdays = ((1, "Mon"), (3, "Wed"), (5, "Fri"))
     for r in range(dim.rows):
         c0 = r * per
         n = min(ncols, c0 + per) - c0
-        gx = x + 16 + (SIDE_LABELS if dim.side else 0)
-        gy = by + dim.label + 8
-        if dim.side:
-            for k, letter in enumerate("SMTWTFS"):
-                s.text(gx + k * dim.px + dim.cw / 2, by + dim.label - 2, letter, "m400", dim.label, "muted", "middle")
+        gx = x + 16 + dim.axis_w
+        gy = by + dim.label + 10
+        for row_idx, wday in weekdays:
+            wy = gy + row_idx * dim.py + dim.ch / 2 + dim.label * 0.33
+            s.text(x + 16, wy, wday, "m400", dim.label, "muted")
         last_end, prev_month = -99, None
         for col in range(c0, c0 + n):
             mid = min(max(base + timedelta(days=7 * col + 3), start), cells[-1][0])
             if mid.month == prev_month:
                 continue
-            if dim.side:
-                ly = gy + (col - c0) * dim.py + dim.ch / 2 + dim.label * 0.35
-                if ly > last_end + 20:
-                    s.text(x + 16, ly, mid.strftime("%b"), "m400", dim.label, "muted")
-                    last_end, prev_month = ly, mid.month
-            else:
-                lx = gx + (col - c0) * dim.px
-                if lx > last_end + 6:
-                    s.text(lx, by + dim.label, mid.strftime("%b"), "m400", dim.label, "muted")
-                    last_end, prev_month = lx + text_width("Mar", "m400", dim.label), mid.month
+            lx = gx + (col - c0) * dim.px
+            if lx > last_end + 8:
+                s.text(lx, by + dim.label, mid.strftime("%b"), "m400", dim.label, "muted")
+                last_end, prev_month = lx + text_width(mid.strftime("%b"), "m400", dim.label), mid.month
         shown = []
         for d, cnt in cells:
             col, row = (d - base).days // 7, (d.weekday() + 1) % 7
             if not c0 <= col < c0 + n:
                 continue
-            cx = gx + (row if dim.side else col - c0) * dim.px
-            cy = gy + ((col - c0) if dim.side else row) * dim.py
-            fill = lv[level_of(cnt, top)]
-            shown.append(f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{dim.cw}" height="{dim.ch}" rx="{dim.rx}" fill="{fill}"/>')
+            cx = gx + (col - c0) * dim.px
+            cy = gy + row * dim.py
+            fill = lv[level_of(cnt, thresholds)]
+            shown.append(f'<rect x="{cx:.1f}" y="{cy:.1f}" width="{dim.cw}" height="{dim.ch}" rx="{dim.rx}" fill="{fill}" data-count="{cnt}"/>')
         s.add("".join(shown))
-        if dim.num:                                      # every day prints its count, a quiet 0 on an empty one
-            for d, cnt in cells:
-                col, row = (d - base).days // 7, (d.weekday() + 1) % 7
-                if not c0 <= col < c0 + n:
-                    continue
-                cx = gx + (row if dim.side else col - c0) * dim.px
-                cy = gy + ((col - c0) if dim.side else row) * dim.py
-                txt, size = count_text(cnt, dim.cw - 4, dim.num)
-                fill = lv[level_of(cnt, top)]
-                ink = mix(s.col("muted"), fill, 0.6) if cnt == 0 else ink_on(fill)
-                s.text(cx + dim.cw / 2, cy + dim.ch / 2 + size * 0.35, txt, "m400" if cnt == 0 else "m500", size,
-                       ink, "middle", extra=f'data-count="{cnt}"')
-        by += block_h(dim, per if dim.side else ncols_of(cells, start)) + GAP
+        by += block_h(dim) + GAP
     return by - GAP, lv
 
 
 def graph_image(t, dim, days, start, end, words, note="contributions per day"):
     cells = cells_of(days, start, end)
     total = total_of(cells)
+    active = sum(1 for _, c in cells if c > 0)
+    peak = max((c for _, c in cells), default=0)
     title = title_of(total, words)
     phone = dim.W == 440
-    head_h = dim.head + (24 if phone else 0)          # on a phone the words go on a second line
-    per = ceil(ncols_of(cells, start) / dim.rows)
-    bh = block_h(dim, per if dim.side else per)
-    inner = 16 + head_h + 14 + dim.rows * bh + (dim.rows - 1) * GAP + 12 + 24 + 14
-    s = Svg(dim.W, int(inner + 2 * 28), t, title)
+    head_h = dim.head + (26 if phone else 4)
+    bh = block_h(dim)
+    inner = 18 + head_h + 16 + dim.rows * bh + (dim.rows - 1) * GAP + 16 + 22 + 16
+    s = Svg(dim.W, int(inner + 2 * 24), t, title)
     s.board()
-    x, y = dim.cx, 28
+    x, y = dim.cx, 24
     s.rect(x + 4, y + 4, dim.card_w, inner, "line", 16)
     s.rect(x, y, dim.card_w, inner, "card", 16, "line", 2)
-    nw = s.text(x + 16, y + 16 + dim.head, fmt(total), "f700", dim.head)
+    nw = s.text(x + 18, y + 18 + dim.head, fmt(total), "f700", dim.head)
     words_text = title[len(fmt(total)) + 1:]
     if phone:
-        s.text(x + 16, y + 16 + dim.head + 24, words_text, "m400", 16)
+        s.text(x + 18, y + 18 + dim.head + 24, words_text, "m400", 16, "muted")
     else:
-        s.text(x + 16 + nw + 8, y + 16 + dim.head, words_text, "m400", dim.label + 1)
-    bottom, lv = draw_cells(s, dim, x, y + 16 + head_h + 14, cells, start)
-    ly = bottom + 12
+        s.text(x + 18 + nw + 10, y + 18 + dim.head - 1, words_text, "m400", 16, "muted")
+        stat = f"{active} active days · peak {fmt(peak)}"
+        sw = text_width(stat, "m500", 15) + 20
+        s.chip(x + dim.card_w - 18 - sw, y + 16, stat, "li", "m500", 15, 28, 10, 1.5, 9)
+    bottom, lv = draw_cells(s, dim, x, y + 18 + head_h + 16, cells, start)
+    ly = bottom + 16
     lw = text_width("Less", "m400", 15) + 8 + 5 * 18 + 5 + text_width("More", "m400", 15)
-    lx = x + dim.card_w - 16 - lw
-    lx += s.text(lx, ly + 16, "Less", "m400", 15, "muted") + 8
+    lx = x + dim.card_w - 18 - lw
+    lx += s.text(lx, ly + 15, "Less", "m400", 15, "muted") + 8
     for k in range(5):
-        s.rect(lx + k * 18, ly + 16 - 15 + 1, 15, 15, lv[k], 3)
-    s.text(lx + 5 * 18 + 5, ly + 16, "More", "m400", 15, "muted")
-    s.text(x + 16, ly + 16, note, "m400", 15, "muted")
+        s.rect(lx + k * 18, ly + 1, 15, 15, lv[k], 4)
+    s.text(lx + 5 * 18 + 5, ly + 15, "More", "m400", 15, "muted")
+    s.text(x + 18, ly + 15, note, "m400", 15, "muted")
     return s, total, title
 
 
