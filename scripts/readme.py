@@ -6,11 +6,11 @@ from datetime import date
 from html import escape
 
 from board import board_label
-from cards import app_fact, app_label, fmt, hero_label, whoami_label
+from cards import BANNER_2027_ALT, app_fact, app_label, fmt, hero_label, whoami_label
 from graphs import graph_titles, last_days, title_of, total_of
 
 
-PHONE = ("hero", "github", "whoami")      # every picture that has a phone variant is called with phone=True
+PHONE = ("banner-2027", "hero", "github", "whoami")      # every picture that has a phone variant is called with phone=True
 
 
 def line_title(data, today):
@@ -34,7 +34,12 @@ def link(url, inner):
 
 def render(data, P):
     L = P["links"]
-    out = [link(L["site"]["url"], picture("hero", "100%", hero_label(P, data), "hero" in PHONE)), ""]
+    out = [
+        picture("banner-2027", "100%", BANNER_2027_ALT, "banner-2027" in PHONE),
+        "",
+        link(L["site"]["url"], picture("hero", "100%", hero_label(P, data), "hero" in PHONE)),
+        "",
+    ]
     badges = []
     for key, name in (("youtube", "yt"), ("x", "x"), ("linkedin", "li"), ("site", "site")):
         if key not in L:

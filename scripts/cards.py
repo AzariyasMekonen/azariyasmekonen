@@ -118,6 +118,79 @@ def hero_label(P, data):
     return f"Hi, I'm {name}. {P['tagline']['value']}"
 
 
+BANNER_2027_ALT = "Happy New Year 2027! Here's to shipping bold ideas and clean code."
+
+
+def draw_sparkle(s, cx, cy, r, fill):
+    """Draw a 4-point sticker star sparkle with a crisp outline."""
+    ir = r * 0.34
+    d = (
+        f"M{cx:.1f} {cy - r:.1f} "
+        f"L{cx + ir:.1f} {cy - ir:.1f} L{cx + r:.1f} {cy:.1f} "
+        f"L{cx + ir:.1f} {cy + ir:.1f} L{cx:.1f} {cy + r:.1f} "
+        f"L{cx - ir:.1f} {cy + ir:.1f} L{cx - r:.1f} {cy:.1f} "
+        f"L{cx - ir:.1f} {cy - ir:.1f} Z"
+    )
+    s.add(f'<path d="{d}" fill="{s.col(fill)}" stroke="{s.col("line")}" stroke-width="1.8" stroke-linejoin="round"/>')
+
+
+def draw_confetti(s, items):
+    """Draw small circular and pill confetti accents from (x, y, r, fill, rot) specs."""
+    for x, y, r, fill, rot in items:
+        if rot is None:
+            s.add(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{s.col(fill)}" stroke="{s.col("line")}" stroke-width="1.5"/>')
+        else:
+            s.add(f'<g transform="rotate({rot} {x:.1f} {y:.1f})">')
+            s.rect(x - r, y - r * 0.45, r * 2, r * 0.9, fill, r * 0.45, "line", 1.5)
+            s.add("</g>")
+
+
+def draw_2027_badge(s, x, y, w, h, font_size, radius=14, rot=-2.5):
+    """Draw the tilted pop-colored 2027 year sticker badge."""
+    cx, cy = x + w / 2, y + h / 2
+    s.add(f'<g transform="rotate({rot} {cx:.1f} {cy:.1f})">')
+    s.rect(x + 4, y + 4, w, h, "line", radius)
+    s.rect(x, y, w, h, "pop", radius, "line", 2)
+    s.text(cx, cy + font_size * 0.35, "2027", "f700", font_size, "on-pop", "middle")
+    s.add("</g>")
+
+
+def draw_new_year_heading(s, x, base, size):
+    """Draw 'Happy New Year!' with a warm pastel highlight behind 'New Year!'."""
+    lead = "Happy "
+    tail = "New Year!"
+    w1 = text_width(lead, "f700", size)
+    w2 = text_width(tail, "f700", size)
+    s.rect(x + w1 - size * 0.14, base - size * 0.93, w2 + size * 0.28, size * 1.2, "rd", size * 0.2)
+    s.text(x, base, lead + tail, "f700", size)
+
+
+def banner_2027(t):
+    """Draw the desktop Happy New Year 2027 sticker banner."""
+    s = Svg(880, 148, t, BANNER_2027_ALT)
+    s.board()
+    draw_2027_badge(s, 28, 36, 148, 76, 46, radius=14, rot=-2.5)
+    x0 = 204
+    draw_new_year_heading(s, x0, 68, 38)
+    s.text(x0, 106, "Here's to shipping bold ideas and clean code in 2027", "f500", 18, "muted")
+    draw_confetti(s, [
+        (190, 26, 4.5, "go", None),
+        (696, 36, 6.5, "yt", 22),
+        (776, 26, 4.0, "pop", None),
+        (848, 60, 6.0, "x", -25),
+        (694, 114, 4.5, "rd", None),
+        (844, 122, 4.0, "go", None),
+    ])
+    draw_sparkle(s, 734, 46, 15, "rd")
+    draw_sparkle(s, 818, 38, 11, "lx")
+    draw_sparkle(s, 712, 92, 8, "x")
+    tag_x, tag_y = 738, 82
+    s.add(f'<g transform="rotate(3.5 {tag_x + 52:.1f} {tag_y + 16:.1f})">')
+    s.chip(tag_x, tag_y, "fresh start", "li", "f600", 15, 32, 14, 2, 10, 3)
+    s.add("</g>")
+    return s
+
+
 # ---------------------------------------------------------------- hero
 def hero(t, data, P):
     name = P.get("name", "Azariyas")

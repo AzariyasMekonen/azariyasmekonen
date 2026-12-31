@@ -25,6 +25,8 @@ def make_assets(data, P):
     """name -> Svg for every image the README uses."""
     out = {}
     for t in THEMES:
+        out[f"banner-2027-{t}.svg"] = cards.banner_2027(t)
+        out[f"banner-2027-phone-{t}.svg"] = phone.banner_2027_phone(t)
         out[f"hero-{t}.svg"] = cards.hero(t, data, P)
         out[f"hero-phone-{t}.svg"] = phone.hero_phone(t, data, P)
         out[f"github-{t}.svg"] = board.github_board(t, data)

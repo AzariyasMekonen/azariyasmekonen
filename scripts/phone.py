@@ -6,9 +6,32 @@
 import os
 
 from board import FILLS, ICON_OF, ROT, counters, icon, board_label, sticker
-from cards import (PULSE_CSS, TAGS, app_label, app_fact, challenge_view, fit_size, hero_label, long_date, name_line,
+from cards import (BANNER_2027_ALT, PULSE_CSS, TAGS, app_label, app_fact, challenge_view, draw_2027_badge,
+                   draw_confetti, draw_new_year_heading, draw_sparkle, fit_size, hero_label, long_date, name_line,
                    sticker_link, terminal_height, whoami_label, whoami_lines, _terminal)
 from svgkit import HERE, Svg, img_b64, mix, text_width, wrap
+
+
+def banner_2027_phone(t):
+    """Draw the mobile Happy New Year 2027 sticker banner."""
+    s = Svg(440, 168, t, BANNER_2027_ALT)
+    s.board()
+    draw_2027_badge(s, 24, 20, 114, 52, 32, radius=12, rot=-2.5)
+    draw_confetti(s, [
+        (164, 26, 4.0, "go", None),
+        (206, 56, 5.5, "yt", 22),
+        (252, 28, 4.0, "pop", None),
+        (280, 56, 5.5, "x", -20),
+    ])
+    draw_sparkle(s, 180, 44, 12, "rd")
+    draw_sparkle(s, 230, 34, 8.5, "lx")
+    tag_x, tag_y = 304, 28
+    s.add(f'<g transform="rotate(2.5 {tag_x + 50:.1f} {tag_y + 16:.1f})">')
+    s.chip(tag_x, tag_y, "fresh start", "li", "f600", 15, 32, 13, 2, 10, 3)
+    s.add("</g>")
+    draw_new_year_heading(s, 24, 112, 34)
+    s.text(24, 142, "Shipping bold ideas & clean code in 2027", "f500", 16, "muted")
+    return s
 
 
 def hero_phone(t, data, P):
