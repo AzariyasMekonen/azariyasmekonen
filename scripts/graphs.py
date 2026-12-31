@@ -156,8 +156,7 @@ def graph_image(t, dim, days, start, end, words, note="contributions per day"):
     s = Svg(dim.W, int(inner + 2 * 24), t, title)
     s.board()
     x, y = dim.cx, 24
-    s.rect(x + 4, y + 4, dim.card_w, inner, "line", 16)
-    s.rect(x, y, dim.card_w, inner, "card", 16, "line", 2)
+    s.rect(x, y, dim.card_w, inner, "card", 12, "border", 1.5)
     nw = s.text(x + 18, y + 18 + dim.head, fmt(total), "f700", dim.head)
     words_text = title[len(fmt(total)) + 1:]
     if phone:
@@ -245,26 +244,28 @@ def line_chart(t, data, today, phone=False):
     top_v = max(c for _, c in cells)
     ticks = y_ticks(top_v)
     ymax = max(top_v, 1)
-    inner = (top - 28) + ph + 58
-    s = Svg(W, int(inner + 2 * 28), t, title)
+    inner = (top - 24) + ph + 58
+    s = Svg(W, int(inner + 2 * 24), t, title)
     s.board()
-    s.rect(cx + 4, 32, cw, inner, "line", 16)
-    s.rect(cx, 28, cw, inner, "card", 16, "line", 2)
-    nw = s.text(cx + 16, 28 + 16 + head, fmt(total), "f700", head)
+    s.rect(cx, 24, cw, inner, "card", 12, "border", 1.5)
+    nw = s.text(cx + 18, 24 + 18 + head, fmt(total), "f700", head)
     words = title[len(fmt(total)) + 1:]
     if phone:
-        s.text(cx + 16, 28 + 16 + head + 24, words, "m400", 16)
+        s.text(cx + 18, 24 + 18 + head + 24, words, "m400", 16, "muted")
     else:
-        s.text(cx + 16 + nw + 8, 28 + 16 + head, words, "m400", 18)
+        s.text(cx + 18 + nw + 10, 24 + 18 + head - 1, words, "m400", 16, "muted")
+        peak_pill = f"peak {fmt(top_v)}/day"
+        pw = text_width(peak_pill, "m500", 15) + 20
+        s.chip(cx + cw - 18 - pw, 24 + 16, peak_pill, "rd", "m500", 15, 28, 10, 1.5, 9)
     base = top + ph
 
     def yy(v):
         return base - v / ymax * ph
 
-    grid = mix(s.col("muted"), s.col("card"), 0.3)
+    grid = mix(s.col("muted"), s.col("card"), 0.28)
     for v in ticks:
         dash = "" if v == 0 else 'stroke-dasharray="5 5"'
-        s.add(f'<line x1="{left:.1f}" y1="{yy(v):.1f}" x2="{right:.1f}" y2="{yy(v):.1f}" stroke="{grid}" stroke-width="1.5" {dash}/>')
+        s.add(f'<line x1="{left:.1f}" y1="{yy(v):.1f}" x2="{right:.1f}" y2="{yy(v):.1f}" stroke="{grid}" stroke-width="1.2" {dash}/>')
         s.text(left - 8, yy(v) + 5, str(v), "m400", label, "muted", "end")
     step = (right - left) / (DAYS - 1)
     pts = [(left + i * step, yy(c)) for i, (_, c) in enumerate(cells)]
@@ -276,11 +277,10 @@ def line_chart(t, data, today, phone=False):
         s.text(lx, base + 22 + 20, txt, "m400", label, "text", anchor)
     line = monotone_path(pts)
     s.add(f'<path d="{line} L{pts[-1][0]:.1f} {base:.1f} L{pts[0][0]:.1f} {base:.1f} Z" fill="{mix(s.col("pop"), s.col("card"), 0.16)}"/>')
-    s.add(f'<path d="{line}" transform="translate(2 3)" fill="none" stroke="{s.col("line")}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
-    s.add(f'<path d="{line}" fill="none" stroke="{s.col("pop")}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>')
-    r = 4.5 if phone else 5
+    s.add(f'<path d="{line}" fill="none" stroke="{s.col("pop")}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>')
+    r = 4 if phone else 4.5
     for (px, py), (_, c) in zip(pts, cells):
-        s.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r}" fill="{s.col("pop")}" stroke="{s.col("line")}" stroke-width="2" data-count="{c}"/>')
+        s.add(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r}" fill="{s.col("pop")}" stroke="{s.col("card")}" stroke-width="1.8" data-count="{c}"/>')
     return s, total, title
 
 
